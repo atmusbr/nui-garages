@@ -86,7 +86,11 @@ onMounted(() => {
           />
           <div
             class="absolute -top-[34.5rem] -left-[30rem] w-[60rem] h-[60rem] opacity-40"
-            :class="theme.grayscale ? 'bg-shadow-circle-grayscale' : 'bg-shadow-circle'"
+            :class="
+              theme.grayscale
+                ? 'bg-shadow-circle-grayscale'
+                : 'bg-shadow-circle'
+            "
           ></div>
           <Scribble
             class="absolute -top-[29.5rem] -left-[25rem] w-[50rem] h-[50rem]"
@@ -94,7 +98,11 @@ onMounted(() => {
           />
           <div
             class="absolute -top-[17.5rem] -left-[15.5rem] w-[60rem] h-[60rem] opacity-20"
-            :class="theme.grayscale ? 'bg-shadow-circle-grayscale' : 'bg-shadow-circle'"
+            :class="
+              theme.grayscale
+                ? 'bg-shadow-circle-grayscale'
+                : 'bg-shadow-circle'
+            "
           ></div>
         </div>
       </div>
@@ -118,14 +126,17 @@ onMounted(() => {
               :class="theme.grayscale ? 'focus:ring-white' : 'focus:ring-main'"
             />
           </div>
-          <div class="flex-1 overflow-hidden overflow-y-auto scrollbar-hide space-y-4">
+          <div
+            class="flex-1 overflow-hidden overflow-y-auto scrollbar-hide space-y-4"
+          >
             <div
               v-for="vehicle in filtered"
               :key="vehicle.Model"
               class="rounded-md ring-1 flex items-center gap-4 cursor-pointer transition"
               :class="
                 selected == vehicle.Model
-                  ? 'bg-from/80 ' + (theme.grayscale ? 'ring-white' : 'ring-main')
+                  ? 'bg-from/80 ' +
+                    (theme.grayscale ? 'ring-white' : 'ring-main')
                   : 'bg-from/50 hover:bg-from/80 ring-transparent'
               "
               @click="selectVehicle(vehicle.Model)"
@@ -145,7 +156,8 @@ onMounted(() => {
                     :disabled="!!vehicle.TaxTime"
                     :icon="Coins"
                     @click.stop="
-                      !vehicle.TaxTime && fetchNui('Tax', { Model: vehicle.Model })
+                      !vehicle.TaxTime &&
+                      fetchNui('Tax', { Model: vehicle.Model })
                     "
                   />
                   <IconButton
