@@ -28,8 +28,8 @@ const filtered = computed(() =>
     : vehicles.value,
 );
 
-const selectVehicle = (model) => {
-  selected.value = selected.value === model ? null : model;
+const selectVehicle = (data) => {
+  selected.value = selected.value && selected.value.Plate === data.Plate && selected.value.Model === data.Model ? null : data;
 };
 
 useNuiEvent("Open", (payload) => {
@@ -131,15 +131,15 @@ onMounted(() => {
           >
             <div
               v-for="vehicle in filtered"
-              :key="vehicle.Model"
+              :key="vehicle.Plate ?? vehicle.Model"
               class="rounded-md ring-1 flex items-center gap-4 cursor-pointer transition"
               :class="
-                selected == vehicle.Model
+                selected && selected.Plate === vehicle.Plate && selected.Model === vehicle.Model
                   ? 'bg-from/80 ' +
                     (theme.grayscale ? 'ring-white' : 'ring-main')
                   : 'bg-from/50 hover:bg-from/80 ring-transparent'
               "
-              @click="selectVehicle(vehicle.Model)"
+              @click="selectVehicle({ Model: vehicle.Model, Plate: vehicle.Plate })"
             >
               <div class="flex-1 py-7 pl-7">
                 <p class="text-xl font-semibold">{{ vehicle.Name }}</p>
@@ -157,7 +157,7 @@ onMounted(() => {
                     :icon="Coins"
                     @click.stop="
                       !vehicle.TaxTime &&
-                      fetchNui('Tax', { Model: vehicle.Model })
+                      fetchNui('Tax', { Model: vehicle.Model, Plate: vehicle.Plate })
                     "
                   />
                   <IconButton
@@ -171,12 +171,12 @@ onMounted(() => {
                   <IconButton
                     tooltip="Vender"
                     :icon="Banknote"
-                    @click.stop="fetchNui('Sell', { Model: vehicle.Model })"
+                    @click.stop="fetchNui('Sell', { Model: vehicle.Model, Plate: vehicle.Plate })"
                   />
                   <IconButton
                     tooltip="Transferir"
                     :icon="Transfer"
-                    @click.stop="fetchNui('Transfer', { Model: vehicle.Model })"
+                    @click.stop="fetchNui('Transfer', { Model: vehicle.Model, Plate: vehicle.Plate })"
                   />
                 </div>
               </div>
@@ -195,14 +195,14 @@ onMounted(() => {
         <div class="flex items-center gap-4">
           <button
             class="flex-1 rounded-md p-4 transition-colors tracking-widest font-medium text-reject-letter bg-reject-background hover:bg-reject-backgroundHover"
-            @click="fetchNui('Delete')"
+            @click="fetchNui('Delete', selected)"
           >
             Guardar
           </button>
           <button
             class="flex-1 rounded-md p-4 transition-all tracking-widest font-medium text-accept-letter bg-accept-background hover:bg-accept-backgroundHover disabled:hover:bg-accept-background disabled:cursor-not-allowed disabled:opacity-50"
             :disabled="!selected"
-            @click="selected && fetchNui('Spawn', { Model: selected })"
+            @click="selected && fetchNui('Spawn', { Model: selected.Model, Plate: selected.Plate })"
           >
             Pegar
           </button>

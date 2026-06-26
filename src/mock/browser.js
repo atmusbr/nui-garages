@@ -106,6 +106,19 @@ if (import.meta.env.DEV && isBrowser()) {
   const vehicles = [
     {
       Model: "sultanrs",
+      Plate: "ABCD1234",
+      Name: "Karin Sultan RS",
+      Weight: 12500,
+      Tax: 1500,
+      TaxTime: null,
+      RentalTime: null,
+      Engine: 100,
+      Body: 100,
+      Fuel: 80,
+    },
+    {
+      Model: "sultanrs",
+      Plate: "EFGH0001",
       Name: "Karin Sultan RS",
       Weight: 12500,
       Tax: 1500,
@@ -117,7 +130,8 @@ if (import.meta.env.DEV && isBrowser()) {
     },
     {
       Model: "kuruma2",
-      Name: "Karin Kuruma (Blindado)",
+      Plate: "ABCD5678",
+      Name: "Karin Kuruma",
       Weight: 8000,
       Tax: 3200,
       TaxTime: "2h 14m",
@@ -128,6 +142,7 @@ if (import.meta.env.DEV && isBrowser()) {
     },
     {
       Model: "elegy",
+      Plate: false,
       Name: "Annis Elegy RH8",
       Weight: 5400,
       Tax: 850,
