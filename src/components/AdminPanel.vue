@@ -32,6 +32,7 @@ function onOpenWorks(initialName) {
 useNuiEvent("AdminOpen", (payload) => {
   admin.garages = payload?.Garages || [];
   admin.works = payload?.Works || [];
+  admin.settings = payload?.Settings || admin.settings;
   admin.pendingGarageForm = null;
   admin.pendingWorkForm = null;
 
@@ -58,6 +59,9 @@ useNuiEvent("GarageRemoved", (id) => {
 useNuiEvent("WorksUpdated", (data) => {
   if (data.Models == null) removeWorkLocal(data.Name);
   else upsertWork(data);
+});
+useNuiEvent("SettingsUpdated", (settings) => {
+  admin.settings = settings || admin.settings;
 });
 
 useKeyHandler("Escape", () => {

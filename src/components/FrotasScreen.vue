@@ -12,6 +12,9 @@ import Empty from "@components/Empty.vue";
 import Input from "@components/Input.vue";
 import SearchInput from "@components/SearchInput.vue";
 import Dialog from "@components/Dialog.vue";
+import IconButton from "@components/IconButton.vue";
+import SettingsDialog from "@components/SettingsDialog.vue";
+import SettingsIcon from "@icons/Settings.vue";
 import CheckSmall from "@icons/CheckSmall.vue";
 import Car from "@icons/Car.vue";
 import GarageIcon from "@icons/Garage.vue";
@@ -40,6 +43,7 @@ const workSearch = ref("");
 const saving = ref(false);
 const deleting = ref(false);
 const showDeleteConfirm = ref(false);
+const showSettings = ref(false);
 
 const sortedWorks = computed(() => {
   const search = workSearch.value.toLowerCase().trim();
@@ -167,6 +171,7 @@ async function deleteCategory() {
 }
 
 watch(showDeleteConfirm, (value) => (value ? pushDialog() : popDialog()));
+watch(showSettings, (value) => (value ? pushDialog() : popDialog()));
 
 watch(
   () => admin.pendingWorkForm,
@@ -183,23 +188,30 @@ watch(
 <template>
   <div class="size-full flex items-stretch gap-10">
     <div class="w-80 min-w-80 flex flex-col gap-4">
-      <div class="flex items-center gap-3">
-        <div
-          :class="[
-            'size-11 min-w-11 rounded-lg flex items-center justify-center ring-1',
-            theme.grayscale
-              ? 'bg-white/10 text-white ring-white/20'
-              : 'bg-main/10 text-main ring-main/20',
-          ]"
-        >
-          <GarageIcon class="size-5" />
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div
+            :class="[
+              'size-11 min-w-11 rounded-lg flex items-center justify-center ring-1',
+              theme.grayscale
+                ? 'bg-white/10 text-white ring-white/20'
+                : 'bg-main/10 text-main ring-main/20',
+            ]"
+          >
+            <GarageIcon class="size-5" />
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-lg font-bold leading-4">GARAGENS</h1>
+            <span class="text-xs text-white/40 font-bold leading-4">
+              GERENCIAMENTO DE FROTA
+            </span>
+          </div>
         </div>
-        <div>
-          <h1 class="text-lg font-bold leading-4">GARAGENS</h1>
-          <span class="text-xs text-white/40 font-bold leading-4">
-            GERENCIAMENTO DE FROTA
-          </span>
-        </div>
+        <IconButton
+          :icon="SettingsIcon"
+          tooltip="Configurações"
+          @click="showSettings = true"
+        />
       </div>
 
       <SearchInput v-model="workSearch" placeholder="Buscar..." />
@@ -455,5 +467,7 @@ watch(
         impedem a exclusão — reatribua-as antes de tentar novamente.
       </p>
     </Dialog>
+
+    <SettingsDialog :show="showSettings" @close="showSettings = false" />
   </div>
 </template>

@@ -145,14 +145,46 @@ if (import.meta.env.DEV && isBrowser()) {
     77: "Pedro Oliveira",
   };
 
+  // Configurações globais (garages_settings) — porcentagens em inteiro e o intervalo do guardinha
+  // em minutos, mesmo shape que SettingsAdminData devolve no server.
+  const settings = {
+    SellingPercentage: 50,
+    ArrestPercentage: 10,
+    TaxPercentage: 15,
+    TowServiceMinutes: 120,
+  };
+
   const adminPayload = (Form) => ({
     Garages: clone(garages),
     Works: clone(works),
+    Settings: clone(settings),
     ...(Form ? { Form: clone(Form) } : {}),
   });
 
   const callbacks = {
     Theme: () => getTheme(),
+    SaveSettings: (body) => {
+      const invalidPercentage = (value) =>
+        Number.isNaN(Number(value)) || Number(value) < 0 || Number(value) > 100;
+
+      if (invalidPercentage(body.SellingPercentage))
+        return { Success: false, Message: "Informe uma porcentagem de venda entre 0 e 100." };
+      if (invalidPercentage(body.ArrestPercentage))
+        return { Success: false, Message: "Informe uma porcentagem de apreensão entre 0 e 100." };
+      if (invalidPercentage(body.TaxPercentage))
+        return { Success: false, Message: "Informe uma porcentagem de IPVA entre 0 e 100." };
+      if (Number.isNaN(Number(body.TowServiceMinutes)) || Number(body.TowServiceMinutes) < 4)
+        return { Success: false, Message: "O intervalo do guardinha precisa ser de pelo menos 4 minutos." };
+
+      Object.assign(settings, {
+        SellingPercentage: Number(body.SellingPercentage),
+        ArrestPercentage: Number(body.ArrestPercentage),
+        TaxPercentage: Number(body.TaxPercentage),
+        TowServiceMinutes: Number(body.TowServiceMinutes),
+      });
+
+      return { Success: true, Message: "Configurações salvas.", Settings: clone(settings) };
+    },
     Close: (body) => {
       console.log("[mock] Close", body);
       return {};

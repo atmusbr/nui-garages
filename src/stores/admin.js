@@ -12,6 +12,12 @@ export const admin = reactive({
   screen: "garages", // 'garages' | 'frotas'
   garages: [],
   works: [],
+  settings: {
+    SellingPercentage: 50,
+    ArrestPercentage: 10,
+    TaxPercentage: 15,
+    TowServiceMinutes: 120,
+  },
   pendingGarageForm: null,
   pendingWorkForm: null,
   // Contador (não booleano) para suportar dialogs aninhados: só permite o
