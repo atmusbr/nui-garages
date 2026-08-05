@@ -9,4 +9,5 @@ export const theme = ref({
   currency: "$",
   shadow: true,
   grayscale: false,
+  groups: {},
 });

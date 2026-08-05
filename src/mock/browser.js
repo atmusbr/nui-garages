@@ -14,6 +14,15 @@ if (import.meta.env.DEV && isBrowser()) {
   const BACKGROUND_URL = "https://cdn.atmus.dev.br/background.jpg";
   const FAVICON_URL = "https://cdn.atmus.dev.br/favicon.png";
 
+  // Grupos vRP disponíveis (mock) — usados pela aba "Grupos" do painel admin.
+  const groups = {
+    Admin: { Name: "Administração" },
+    Police: { Name: "Polícia" },
+    Paramedic: { Name: "Paramédicos" },
+    Mechanic: { Name: "Mecânicos" },
+    Taxi: { Name: "Táxi" },
+  };
+
   // 1) Stub do resource name (usado por fetchNui/registerTheme).
   if (typeof window.GetParentResourceName !== "function") {
     window.GetParentResourceName = () => "garages";
@@ -32,8 +41,115 @@ if (import.meta.env.DEV && isBrowser()) {
       console.warn("[mock] falha ao buscar theme.json, usando defaults", err);
       themeCache = {};
     }
-    return themeCache;
+    return { ...themeCache, groups };
   };
+
+  const clone = (value) => JSON.parse(JSON.stringify(value));
+  const send = (Action, Payload) =>
+    window.postMessage({ Action, Payload }, "*");
+
+  // 3) Seed: garagens do painel admin, cobrindo os 3 casos do contrato —
+  // comum, frota de trabalho (Category aponta pra Works) e vinculada a imóvel
+  // (Origin: "Property").
+  let nextGarageId = 5;
+  let garages = [
+    {
+      Id: 1,
+      Name: "Garagem Central",
+      Category: "",
+      Coords: { x: 215.34, y: -810.22, z: 30.75 },
+      Marker: null,
+      InteractionDistance: 1.25,
+      Spawns: [
+        { x: 218.1, y: -812.4, z: 30.75, Heading: 70.0 },
+        { x: 220.6, y: -814.0, z: 30.75, Heading: 70.0 },
+      ],
+      Origin: "World",
+      PropertyName: null,
+      Groups: [],
+      Passports: [{ Passport: 1, Name: "João Silva" }],
+    },
+    {
+      Id: 2,
+      Name: "Garagem da Polícia",
+      Category: "Policia",
+      Coords: { x: 441.9, y: -981.6, z: 30.69 },
+      Marker: 36,
+      InteractionDistance: 1.5,
+      Spawns: [
+        { x: 445.0, y: -978.0, z: 30.69, Heading: 90.0 },
+        { x: 447.5, y: -978.0, z: 30.69, Heading: 90.0 },
+        { x: 450.0, y: -978.0, z: 30.69, Heading: 90.0 },
+      ],
+      Origin: "World",
+      PropertyName: null,
+      Groups: ["Police"],
+      Passports: [],
+    },
+    {
+      Id: 3,
+      Name: "Garagem do Hospital",
+      Category: "Hospital",
+      Coords: { x: 300.1, y: -590.3, z: 43.2 },
+      Marker: null,
+      InteractionDistance: 1.25,
+      Spawns: [{ x: 302.5, y: -592.0, z: 43.2, Heading: 160.0 }],
+      Origin: "World",
+      PropertyName: null,
+      Groups: ["Paramedic"],
+      Passports: [],
+    },
+    {
+      Id: 4,
+      Name: "Garagem — Rua dos Lírios, 42",
+      Category: "",
+      Coords: { x: -1120.5, y: -450.2, z: 36.6 },
+      Marker: null,
+      InteractionDistance: 1.0,
+      Spawns: [{ x: -1123.0, y: -448.0, z: 36.6, Heading: 200.0 }],
+      Origin: "Property",
+      PropertyName: "Rua dos Lírios, 42",
+      Groups: [],
+      Passports: [{ Passport: 12, Name: "Marina Costa" }],
+    },
+  ];
+
+  // Seed: categorias de frota de trabalho (garage_works).
+  let works = [
+    { Name: "Policia", Models: ["police", "police2", "police3"] },
+    { Name: "Hospital", Models: ["ambulance"] },
+    { Name: "Mecanica", Models: ["towtruck", "towtruck2"] },
+  ];
+
+  // Seed: catálogo de veículos (exports.vrp:VehicleList()).
+  const vehicleCatalog = [
+    { Model: "police", Name: "Police Cruiser", Brand: "Vapid", Class: "Emergência" },
+    { Model: "police2", Name: "Police Buffalo", Brand: "Bravado", Class: "Emergência" },
+    { Model: "police3", Name: "Police Interceptor", Brand: "Vapid", Class: "Emergência" },
+    { Model: "ambulance", Name: "Ambulância", Brand: "Brute", Class: "Emergência" },
+    { Model: "towtruck", Name: "Guincho", Brand: "MTL", Class: "Serviço" },
+    { Model: "towtruck2", Name: "Guincho Compacto", Brand: "MTL", Class: "Serviço" },
+    { Model: "sultanrs", Name: "Sultan RS", Brand: "Karin", Class: "Esportivo" },
+    { Model: "kuruma2", Name: "Kuruma (Blindado)", Brand: "Karin", Class: "Esportivo" },
+    { Model: "elegy", Name: "Elegy RH8", Brand: "Annis", Class: "Esportivo" },
+    { Model: "adder", Name: "Adder", Brand: "Truffade", Class: "Super" },
+    { Model: "zentorno", Name: "Zentorno", Brand: "Pegassi", Class: "Super" },
+    { Model: "sanchez", Name: "Sanchez", Brand: "Maibatsu", Class: "Off-Road" },
+  ];
+
+  const knownUsers = {
+    1: "João Silva",
+    12: "Marina Costa",
+    24: "Arthur Ribeiro",
+    42: "Camila Santos",
+    77: "Pedro Oliveira",
+  };
+
+  const adminPayload = (Form) => ({
+    Garages: clone(garages),
+    Works: clone(works),
+    ...(Form ? { Form: clone(Form) } : {}),
+  });
 
   const callbacks = {
     Theme: () => getTheme(),
@@ -61,6 +177,132 @@ if (import.meta.env.DEV && isBrowser()) {
       console.log("[mock] Spawn (pegar)", body);
       return {};
     },
+
+    // --- Painel admin (AdminPanel/WorksEditor) ---
+    AdminClose: (body) => {
+      console.log("[mock] AdminClose", body);
+      return true;
+    },
+    SaveGarage: (body) => {
+      const current = body.Id
+        ? garages.find((garage) => garage.Id === body.Id)
+        : null;
+      const saved = {
+        ...clone(body),
+        Id: body.Id || nextGarageId++,
+        InteractionDistance: Number(body.InteractionDistance) || 1.25,
+        Marker:
+          body.Marker === null || body.Marker === undefined || body.Marker === ""
+            ? null
+            : Number(body.Marker),
+        Spawns: (body.Spawns || []).map((spawn) => ({
+          x: Number(spawn.x),
+          y: Number(spawn.y),
+          z: Number(spawn.z),
+          Heading: Number(spawn.Heading) || 0,
+        })),
+        Groups: body.Groups || [],
+        Passports: body.Passports || [],
+        Origin: current?.Origin || "World",
+        PropertyName: current?.PropertyName ?? null,
+      };
+      const index = garages.findIndex((garage) => garage.Id === saved.Id);
+      if (index >= 0) garages.splice(index, 1, saved);
+      else garages.push(saved);
+      garages.sort((a, b) => a.Id - b.Id);
+      return {
+        Success: true,
+        Message: index >= 0 ? "Garagem atualizada." : "Garagem criada.",
+        Garage: clone(saved),
+      };
+    },
+    DeleteGarage: ({ Id }) => {
+      garages = garages.filter((garage) => garage.Id !== Id);
+      return true;
+    },
+    PlayerName: ({ Passport }) => {
+      const id = Number(Passport);
+      if (!id || id > 99999) return false;
+      return { Passport: id, Name: knownUsers[id] || `Usuário ${id}` };
+    },
+    GoToGarage: ({ Id }) => {
+      console.log(`[mock] Teleporte simulado para a garagem #${Id}.`);
+      return garages.some((garage) => garage.Id === Id);
+    },
+    SelectGarageZone: (body) => {
+      const form = clone(body);
+      const base = form.Coords || { x: 0, y: 0, z: 30 };
+      form.Coords = {
+        x: base.x + (Math.random() * 10 - 5),
+        y: base.y + (Math.random() * 10 - 5),
+        z: base.z,
+      };
+      setTimeout(() => send("AdminClose"), 10);
+      setTimeout(() => send("AdminOpen", adminPayload(form)), 80);
+      return true;
+    },
+    // No jogo isto abre uma sessão contínua no mundo (mostra as vagas já
+    // existentes, deixa adicionar quantas quiser com E, finaliza com F); o
+    // mock só simula o resultado final adicionando uma vaga aleatória antes
+    // de reabrir o painel.
+    SelectGarageSpawns: (body) => {
+      const form = clone(body);
+      form.Spawns = form.Spawns || [];
+      const base = form.Coords || { x: 0, y: 0, z: 30 };
+      form.Spawns.push({
+        x: base.x + (Math.random() * 6 - 3),
+        y: base.y + (Math.random() * 6 - 3),
+        z: base.z,
+        Heading: Math.round(Math.random() * 359),
+      });
+      setTimeout(() => send("AdminClose"), 10);
+      setTimeout(() => send("AdminOpen", adminPayload(form)), 80);
+      return true;
+    },
+    SaveWorks: (body) => {
+      const name = (body.Name || "").trim();
+      if (!name)
+        return { Success: false, Message: "Informe um nome para a categoria." };
+
+      const models = (body.Models || []).map((model) => String(model).toLowerCase());
+      const originalName = body.OriginalName;
+
+      if (
+        originalName &&
+        originalName !== name &&
+        works.some((work) => work.Name === name)
+      )
+        return { Success: false, Message: "Já existe uma categoria com esse nome." };
+
+      if (originalName && originalName !== name) {
+        works = works.filter((work) => work.Name !== originalName);
+        garages.forEach((garage) => {
+          if (garage.Category === originalName) garage.Category = name;
+        });
+      }
+
+      const index = works.findIndex((work) => work.Name === name);
+      if (index >= 0) works.splice(index, 1, { Name: name, Models: models });
+      else works.push({ Name: name, Models: models });
+
+      send("WorksUpdated", { Name: name, Models: models });
+      return { Success: true, Message: "Frota salva no ambiente mock." };
+    },
+    DeleteWorks: ({ Name }) => {
+      if (!works.some((work) => work.Name === Name))
+        return { Success: false, Message: "Categoria não encontrada." };
+      if (garages.some((garage) => garage.Category === Name))
+        return {
+          Success: false,
+          Message:
+            "Existem garagens usando essa categoria. Reatribua-as antes de excluir.",
+        };
+
+      works = works.filter((work) => work.Name !== Name);
+      send("WorksUpdated", { Name, Models: null });
+      return { Success: true };
+    },
+    VehicleCatalog: () => clone(vehicleCatalog),
   };
 
   window.fetch = async (input, init) => {
@@ -154,13 +396,31 @@ if (import.meta.env.DEV && isBrowser()) {
     },
   ];
 
-  const send = (Action, Payload) =>
-    window.postMessage({ Action, Payload }, "*");
-
   window.nui = {
     send,
     open: (list) => send("Open", list ?? vehicles),
     close: () => send("Close"),
+
+    // --- Helpers do painel admin ---
+    openAdmin: (id) => {
+      const form = id ? garages.find((garage) => garage.Id === Number(id)) : undefined;
+      send("AdminOpen", adminPayload(form));
+    },
+    closeAdmin: () => send("AdminClose"),
+    createGarage: () => send("AdminOpen", adminPayload()),
+    updateGarage: (id, patch = {}) => {
+      const garage = garages.find((item) => item.Id === Number(id));
+      if (!garage) return false;
+      Object.assign(garage, patch);
+      send("GarageUpdated", clone(garage));
+      return true;
+    },
+    removeGarage: (id) => {
+      const garageId = Number(id);
+      garages = garages.filter((garage) => garage.Id !== garageId);
+      send("GarageRemoved", garageId);
+    },
+    reset: () => window.location.reload(),
   };
 
   const seed = () => {
@@ -169,10 +429,16 @@ if (import.meta.env.DEV && isBrowser()) {
     console.log(
       [
         "%c[mock] Helpers de teste (window.nui):",
-        "  nui.open()                          // abre a garagem com veículos de exemplo",
+        "  nui.open()                          // abre a garagem (HUD do jogador) com veículos de exemplo",
         "  nui.open([...])                     // abre com sua própria lista",
-        "  nui.close()                         // fecha",
-        "  nui.send('Open', [...])             // evento customizado",
+        "  nui.close()                         // fecha o HUD do jogador",
+        "  nui.openAdmin()                     // abre o painel admin (lista)",
+        "  nui.openAdmin(2)                    // abre o painel admin editando a garagem #2",
+        "  nui.closeAdmin()                    // fecha o painel admin",
+        "  nui.createGarage()                  // abre o painel admin em modo 'criar garagem'",
+        "  nui.updateGarage(1, {Name:'Nova'})  // simula GarageUpdated (outro admin editou)",
+        "  nui.removeGarage(3)                 // simula GarageRemoved",
+        "  nui.send('AdminOpen', payload)      // evento customizado",
       ].join("\n"),
       "font-weight:bold",
     );
