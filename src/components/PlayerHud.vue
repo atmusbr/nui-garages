@@ -19,6 +19,7 @@ import Transfer from "@icons/Transfer";
 import Garage from "@icons/Garage";
 import Creative from "@icons/Creative";
 import imageError from "@utils/imageError";
+import { vTooltip } from "@/directives/tooltip";
 import Empty from "./Empty.vue";
 
 const display = ref(false);
@@ -57,6 +58,34 @@ const gemstonePrice = computed(() => {
 });
 
 const categoryName = (vehicle) => vehicle.Class || vehicle.Mode || "Outros";
+const rentalStatus = (vehicle) =>
+  vehicle.RentalTime === "Vencido"
+    ? "Vencido"
+    : vehicle.RentalTime
+      ? `Alugado · ${vehicle.RentalTime}`
+      : "Próprio";
+const vehicleStatus = (vehicle) => (vehicle.Arrest ? "Apreendido" : "Liberado");
+const locationStatus = (vehicle) => (vehicle.Outside ? "Fora da garagem" : "Na garagem");
+const vehicleAlerts = (vehicle) => {
+  const alerts = [];
+
+  if (vehicle.Arrest) {
+    alerts.push({ class: "bg-red-300", text: "Veículo apreendido · liberação necessária" });
+  } else {
+    const financial = [];
+    if (!vehicle.TaxTime) financial.push("IPVA atrasado · pagar para retirar");
+    if (vehicle.RentalTime === "Vencido") financial.push("aluguel vencido · renovar ao retirar");
+    if (financial.length) {
+      alerts.push({ class: "bg-amber-300", text: financial.join(" · ") });
+    }
+  }
+
+  if (vehicle.Outside) {
+    alerts.push({ class: "bg-sky-300", text: "Fora da garagem · rastrear veículo" });
+  }
+
+  return alerts;
+};
 const vehicleImage = (vehicle) =>
   `https://docs.fivem.net/vehicles/${vehicle.Model}.webp`;
 const categories = computed(() => {
@@ -105,28 +134,27 @@ const close = () => {
 };
 
 useNuiEvent("Open", (payload) => {
-  vehicles.value = Array.isArray(payload) ? payload : [];
+  const data = Array.isArray(payload) ? { Vehicles: payload } : payload || {};
+  vehicles.value = Array.isArray(data.Vehicles) ? data.Vehicles : [];
+  if (data.Slots) {
+    garageSlots.value = {
+      used: Number(data.Slots.Used) || 0,
+      total: Number(data.Slots.Total) || 0,
+      max: Number(data.Slots.Max) || garageSlots.value.max,
+    };
+    if (data.Slots.Pricing) {
+      slotPricing.value = {
+        bank: data.Slots.Pricing.Bank || slotPricing.value.bank,
+        gemstone: data.Slots.Pricing.Gemstone || slotPricing.value.gemstone,
+      };
+    }
+  }
   search.value = "";
   activeCategory.value = "Todos";
   selected.value = vehicles.value[0]
     ? { Model: vehicles.value[0].Model, Plate: vehicles.value[0].Plate }
     : null;
   display.value = true;
-});
-
-useNuiEvent("GarageSlots", (payload) => {
-  if (!payload) return;
-  garageSlots.value = {
-    used: Number(payload.Used) || 0,
-    total: Number(payload.Total) || 0,
-    max: Number(payload.Max) || garageSlots.value.max,
-  };
-  if (payload.Pricing) {
-    slotPricing.value = {
-      bank: payload.Pricing.Bank || slotPricing.value.bank,
-      gemstone: payload.Pricing.Gemstone || slotPricing.value.gemstone,
-    };
-  }
 });
 
 const toggleSlotPurchase = (value) => {
@@ -251,12 +279,12 @@ onMounted(() =>
 
     <Transition name="zoom">
       <main v-if="display"
-        class="relative w-[87rem] h-[51rem] rounded-2xl p-10 flex items-stretch gap-4 bg-from/90 ring-1 ring-white/10">
-        <Container class="w-80 min-w-80 h-full flex flex-col items-center text-center py-7 px-6 overflow-hidden">
+        class="relative w-[87rem] h-[51rem] rounded-[1.25rem] p-8 flex items-stretch gap-6 bg-from/90 ring-1 ring-white/10">
+        <Container class="w-[18rem] min-w-[18rem] h-full rounded-xl flex flex-col items-center text-center py-6 px-6 overflow-hidden">
           <div class="size-full flex flex-col">
             <div v-if="selectedVehicle" :key="selectedVehicle.Model + selectedVehicle.Plate"
               class="flex-1 w-full flex flex-col items-center">
-              <Container class="size-32 min-h-32 p-2 flex items-center justify-center">
+              <Container class="size-32 min-h-32 rounded-lg p-2 flex items-center justify-center">
                 <img :src="vehicleImage(selectedVehicle)" :alt="selectedVehicle.Name" class="size-full object-contain"
                   @error="imageError" />
               </Container>
@@ -264,7 +292,7 @@ onMounted(() =>
                 class="mt-3 rounded bg-main/10 px-3 py-1 text-[0.6rem] font-bold uppercase tracking-wider text-main ring-1 ring-main/20">
                 {{ categoryName(selectedVehicle) }}
               </span>
-              <p class="mt-3 text-xl font-semibold">{{ selectedVehicle.Name }}</p>
+              <p class="mt-3 text-lg font-semibold">{{ selectedVehicle.Name }}</p>
               <p class="mt-1 text-xs text-white/35">
                 {{ selectedVehicle.Plate || "Sem placa" }} · {{ format(selectedVehicle.Weight) }}kg
               </p>
@@ -292,12 +320,39 @@ onMounted(() =>
                 </div>
               </div>
 
+              <div class="mt-5 grid w-full grid-cols-2 gap-2 text-left">
+                <div v-if="!selectedVehicle.TaxTime" class="min-h-[3.25rem] rounded-lg bg-white/[0.025] px-3 py-2 ring-1 ring-white/5">
+                  <p class="text-[0.6rem] uppercase tracking-wider text-white/35">IPVA</p>
+                  <p :class="selectedVehicle.TaxTime ? 'text-emerald-300' : 'text-amber-300'" class="mt-1 truncate text-[0.65rem]">
+                    {{ selectedVehicle.TaxTime ? `Em dia · ${selectedVehicle.TaxTime}` : "Atrasado · pagar" }}
+                  </p>
+                </div>
+                <div v-if="selectedVehicle.RentalTime === 'Vencido'" class="min-h-[3.25rem] rounded-lg bg-white/[0.025] px-3 py-2 ring-1 ring-white/5">
+                  <p class="text-[0.6rem] uppercase tracking-wider text-white/35">Aluguel</p>
+                  <p :class="selectedVehicle.RentalTime === 'Vencido' ? 'text-amber-300' : 'text-white/70'" class="mt-1 truncate text-[0.65rem]">
+                    {{ rentalStatus(selectedVehicle) }}
+                  </p>
+                </div>
+                <div v-if="selectedVehicle.Arrest" class="min-h-[3.25rem] rounded-lg bg-white/[0.025] px-3 py-2 ring-1 ring-white/5">
+                  <p class="text-[0.6rem] uppercase tracking-wider text-white/35">Situação</p>
+                  <p :class="selectedVehicle.Arrest ? 'text-red-300' : 'text-emerald-300'" class="mt-1 truncate text-[0.65rem]">
+                    {{ vehicleStatus(selectedVehicle) }}
+                  </p>
+                </div>
+                <div v-if="selectedVehicle.Outside" class="min-h-[3.25rem] rounded-lg bg-white/[0.025] px-3 py-2 ring-1 ring-white/5">
+                  <p class="text-[0.6rem] uppercase tracking-wider text-white/35">Localização</p>
+                  <p :class="selectedVehicle.Outside ? 'text-sky-300' : 'text-white/70'" class="mt-1 truncate text-[0.65rem]">
+                    {{ locationStatus(selectedVehicle) }}
+                  </p>
+                </div>
+              </div>
+
               <div class="mt-auto w-full">
                 <div class="mb-4 flex items-center justify-center gap-2">
                   <IconButton :tooltip="selectedVehicle.TaxTime || 'Pagar Taxa'" :disabled="!!selectedVehicle.TaxTime"
                     :icon="Coins"
                     @click="!selectedVehicle.TaxTime && fetchNui('Tax', { Model: selectedVehicle.Model, Plate: selectedVehicle.Plate })" />
-                  <IconButton v-if="selectedVehicle.RentalTime" :tooltip="selectedVehicle.RentalTime" default
+                  <IconButton v-if="selectedVehicle.RentalTime === 'Vencido'" :tooltip="selectedVehicle.RentalTime" default
                     :disabled="selectedVehicle.RentalTime !== 'Vencido'" :icon="Tag" @click="() => { }" />
                   <IconButton tooltip="Vender" :icon="Banknote"
                     @click="fetchNui('Sell', { Model: selectedVehicle.Model, Plate: selectedVehicle.Plate })" />
@@ -306,11 +361,13 @@ onMounted(() =>
                 </div>
                 <div class="flex gap-2">
                   <button type="button"
-                    class="flex-1 rounded-md bg-reject-background p-3 text-xs font-bold text-reject-letter hover:bg-reject-backgroundHover"
+                    class="flex-1 rounded-lg bg-reject-background p-3 text-xs font-bold text-reject-letter hover:bg-reject-backgroundHover"
                     @click="fetchNui('Delete', selected)">Guardar</button>
                   <button type="button"
-                    class="flex-1 rounded-md bg-accept-background p-3 text-xs font-bold text-accept-letter hover:bg-accept-backgroundHover"
-                    @click="fetchNui('Spawn', { Model: selected.Model, Plate: selected.Plate })">Retirar</button>
+                    class="flex-1 rounded-lg bg-accept-background p-3 text-xs font-bold text-accept-letter hover:bg-accept-backgroundHover"
+                    @click="fetchNui('Spawn', { Model: selected.Model, Plate: selected.Plate })">
+                    {{ selectedVehicle.Outside ? "Rastrear" : "Retirar" }}
+                  </button>
                 </div>
               </div>
             </div>
@@ -319,32 +376,46 @@ onMounted(() =>
           </div>
         </Container>
 
-        <div class="flex-1 flex flex-col items-stretch gap-2 overflow-hidden">
-          <div class="flex w-full items-center justify-end gap-3 shrink-0">
+        <div class="min-w-0 flex-1 flex flex-col items-stretch gap-3 overflow-hidden">
+          <div class="flex w-full items-end justify-between gap-4 shrink-0">
+            <div class="min-w-0">
+              <p class="text-xs font-semibold uppercase tracking-widest text-white/45">Garagem</p>
+              <p class="mt-1 text-sm text-white/70">{{ filtered.length }} veículos disponíveis</p>
+            </div>
+            <div class="flex items-center justify-end gap-3">
             <div class="w-52 shrink-0">
               <Select v-model="activeCategory" :options="categoryOptions" compact placeholder="Categoria"
                 class="w-full" />
             </div>
-            <Container class="relative w-52 shrink-0 transition focus-within:ring-main">
+            <Container class="relative w-56 shrink-0 transition focus-within:ring-main">
               <Search class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-white/35" />
               <input v-model="search" type="text" placeholder="Buscar veículo" aria-label="Buscar veículo"
                 class="h-[42px] w-full bg-transparent px-4 pr-9 text-sm outline-none placeholder:text-white/50" />
             </Container>
+            </div>
           </div>
 
           <Empty v-if="filtered.length === 0" text="Nenhum veículo encontrado." />
           <div v-else class="flex-1 overflow-hidden overflow-y-auto grid gap-2.5 scrollbar-hide"
-            style="grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 10.5rem">
+            style="grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 11rem">
             <Container v-for="vehicle in filtered" :key="vehicle.Plate ?? vehicle.Model" :class="[
-              'h-[10.5rem] min-h-[10.5rem] flex items-center justify-center relative cursor-pointer',
-              theme.grayscale ? 'hover:bg-white/20 hover:ring-white/50' : 'hover:bg-main/20 hover:ring-main/50',
-            ]" :style="isSelected(vehicle) ? {
-              backgroundColor: theme.grayscale ? 'rgb(255 255 255 / 0.18)' : 'rgb(var(--main) / 0.24)',
-              border: theme.grayscale ? '1px solid rgb(255 255 255 / 0.5)' : '1px solid rgb(var(--main) / 0.5)',
-            } : undefined" @click="selectVehicle(vehicle)">
-              <img :src="vehicleImage(vehicle)" :alt="vehicle.Name" class="size-28 object-contain"
+              'group h-[11rem] min-h-[11rem] rounded-lg flex items-center justify-center relative cursor-pointer overflow-hidden transition-colors',
+              isSelected(vehicle)
+                ? theme.grayscale
+                  ? 'bg-white/[0.18] ring-1 ring-white/50'
+                  : 'bg-main/[0.24] ring-1 ring-main/50'
+                : theme.grayscale
+                  ? 'hover:bg-white/20 hover:ring-white/50'
+                  : 'hover:bg-main/20 hover:ring-main/50',
+            ]" @click="selectVehicle(vehicle)">
+              <div v-if="vehicleAlerts(vehicle).length" role="status" aria-label="Alertas do veículo"
+                class="absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-from/80 px-1.5 py-1 ring-1 ring-white/10">
+                <span v-for="alert in vehicleAlerts(vehicle)" :key="alert.text" v-tooltip="alert.text"
+                  :class="alert.class" class="size-2.5 rounded-full ring-2 ring-black/30" />
+              </div>
+              <img :src="vehicleImage(vehicle)" :alt="vehicle.Name" class="size-24 object-contain transition-transform duration-200 group-hover:scale-105"
                 @error="imageError" />
-              <div class="absolute bottom-2.5 left-3 right-3 text-center">
+              <div class="absolute bottom-3 left-3 right-3 text-center">
                 <p class="truncate text-xs font-semibold">{{ vehicle.Name }}</p>
                 <p class="mt-1 truncate text-[0.6rem] text-white/35">{{ vehicle.Plate || "Sem placa" }}</p>
               </div>
@@ -352,18 +423,19 @@ onMounted(() =>
           </div>
 
           <div
-            class="mt-3 flex shrink-0 items-center justify-between gap-4 rounded-md bg-white/[0.025] px-4 py-3 ring-1 ring-white/5">
+            class="flex shrink-0 items-center justify-between gap-4 rounded-lg bg-white/[0.025] px-5 py-3.5 ring-1 ring-white/5">
             <div class="min-w-0">
-              <p class="text-xs font-semibold text-white/70">Vagas da garagem</p>
-              <p class="mt-1 text-[0.65rem] text-white/35">
+              <p class="text-xs font-semibold text-white/75">Vagas da garagem</p>
+              <p class="mt-1 text-[0.65rem] text-white/40">
                 {{ garageSlots.used }} de {{ garageSlots.total }} utilizadas
                 <span class="text-main">· {{ availableSlots }} disponíveis</span>
               </p>
             </div>
             <button type="button"
-              class="shrink-0 rounded-md bg-main px-4 py-2 text-xs font-bold text-mainText transition-colors hover:bg-mainHover"
+              class="shrink-0 rounded-md bg-main px-4 py-2.5 text-xs font-bold text-mainText transition-colors hover:bg-mainHover disabled:cursor-not-allowed disabled:opacity-40"
+              :disabled="garageSlots.total >= garageSlots.max"
               @click="toggleSlotPurchase(true)">
-              Comprar vaga
+              {{ garageSlots.total >= garageSlots.max ? "Limite atingido" : "Comprar vaga" }}
             </button>
           </div>
         </div>

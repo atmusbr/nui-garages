@@ -1,24 +1,32 @@
 <script setup>
 import { ref } from "vue";
+import { vMaska } from "maska/vue";
 import { theme } from "@stores/theme";
 import Container from "./Container.vue";
 
-defineProps({
+const props = defineProps({
   label: {},
   modelValue: {},
   placeholder: {},
   type: { default: "text" },
   disabled: { type: Boolean, default: false },
-  // Renderiza <input type="number">; step controla a granularidade decimal.
   number: { type: Boolean, default: false },
   step: { default: "any" },
-  max: { default: 255 },
+  max: {},
 });
 const emit = defineEmits(["update:modelValue"]);
 const inputRef = ref(null);
 
 function onInput(event) {
-  emit("update:modelValue", event.target.value);
+  let value = event.target.value;
+  if (props.number && props.max !== undefined) {
+    const number = parseInt(value);
+    if (!Number.isNaN(number) && number > props.max) {
+      value = String(props.max);
+      event.target.value = value;
+    }
+  }
+  emit("update:modelValue", value);
 }
 
 defineExpose({ focus: () => inputRef.value?.focus?.() });
@@ -38,13 +46,13 @@ defineExpose({ focus: () => inputRef.value?.focus?.() });
     </label>
     <input
       ref="inputRef"
-      :type="number ? 'number' : type"
-      :step="number ? step : undefined"
+      v-maska="number ? '0' : undefined"
+      :type="type"
       class="w-full pt-7 pb-3 px-5 bg-transparent placeholder:text-white/50"
       :placeholder="placeholder"
       :value="modelValue"
       :disabled="disabled"
-      :maxlength="number ? undefined : max"
+      data-maska-tokens="0:\\d:multiple"
       @input="onInput"
     />
   </Container>
