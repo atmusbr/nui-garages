@@ -66,6 +66,14 @@ const rentalStatus = (vehicle) =>
       : "Próprio";
 const vehicleStatus = (vehicle) => (vehicle.Arrest ? "Apreendido" : "Liberado");
 const locationStatus = (vehicle) => (vehicle.Outside ? "Fora da garagem" : "Na garagem");
+const storageValue = (vehicle, type, key) =>
+  Number(vehicle?.Storage?.[type]?.[key] ?? (type === "Trunk" ? vehicle?.Weight : vehicle?.Glove) ?? 0);
+const storagePercentage = (vehicle, type) => {
+  const total = storageValue(vehicle, type, "Total");
+  return total > 0
+    ? Math.max(0, Math.min(100, (storageValue(vehicle, type, "Used") / total) * 100))
+    : 0;
+};
 const vehicleAlerts = (vehicle) => {
   const alerts = [];
 
@@ -294,7 +302,7 @@ onMounted(() =>
               </span>
               <p class="mt-3 text-lg font-semibold">{{ selectedVehicle.Name }}</p>
               <p class="mt-1 text-xs text-white/35">
-                {{ selectedVehicle.Plate || "Sem placa" }} · {{ format(selectedVehicle.Weight) }}kg
+                {{ selectedVehicle.Plate || "Sem placa" }}
               </p>
 
               <div class="my-5 w-6 h-1 rounded bg-white/5" />
@@ -321,10 +329,37 @@ onMounted(() =>
               </div>
 
               <div class="mt-5 grid w-full grid-cols-2 gap-2 text-left">
+                <div class="min-w-0 rounded-lg bg-white/[0.025] px-2.5 py-2 ring-1 ring-white/5">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="truncate text-[0.6rem] text-white/40">Porta-malas</p>
+                    <strong class="shrink-0 whitespace-nowrap text-[0.6rem] text-white/75">
+                      {{ format(storageValue(selectedVehicle, "Trunk", "Used")) }} /
+                      {{ format(storageValue(selectedVehicle, "Trunk", "Total")) }} kg
+                    </strong>
+                  </div>
+                  <div class="mt-2 h-1 rounded-full bg-white/10">
+                    <div class="h-full rounded-full bg-main" :style="{ width: `${storagePercentage(selectedVehicle, 'Trunk')}%` }" />
+                  </div>
+                </div>
+                <div class="min-w-0 rounded-lg bg-white/[0.025] px-2.5 py-2 ring-1 ring-white/5">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="truncate text-[0.6rem] text-white/40">Porta-luvas</p>
+                    <strong class="shrink-0 whitespace-nowrap text-[0.6rem] text-white/75">
+                      {{ format(storageValue(selectedVehicle, "Glovebox", "Used")) }} /
+                      {{ format(storageValue(selectedVehicle, "Glovebox", "Total")) }} kg
+                    </strong>
+                  </div>
+                  <div class="mt-2 h-1 rounded-full bg-white/10">
+                    <div class="h-full rounded-full bg-main/70" :style="{ width: `${storagePercentage(selectedVehicle, 'Glovebox')}%` }" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-5 grid w-full grid-cols-2 gap-2 text-left">
                 <div v-if="!selectedVehicle.TaxTime" class="min-h-[3.25rem] rounded-lg bg-white/[0.025] px-3 py-2 ring-1 ring-white/5">
                   <p class="text-[0.6rem] uppercase tracking-wider text-white/35">IPVA</p>
                   <p :class="selectedVehicle.TaxTime ? 'text-emerald-300' : 'text-amber-300'" class="mt-1 truncate text-[0.65rem]">
-                    {{ selectedVehicle.TaxTime ? `Em dia · ${selectedVehicle.TaxTime}` : "Atrasado · pagar" }}
+                    {{ selectedVehicle.TaxTime ? `Em dia · ${selectedVehicle.TaxTime}` : `Atrasado · ${theme.currency}${format(selectedVehicle.Tax || 0)}` }}
                   </p>
                 </div>
                 <div v-if="selectedVehicle.RentalTime === 'Vencido'" class="min-h-[3.25rem] rounded-lg bg-white/[0.025] px-3 py-2 ring-1 ring-white/5">
@@ -336,7 +371,7 @@ onMounted(() =>
                 <div v-if="selectedVehicle.Arrest" class="min-h-[3.25rem] rounded-lg bg-white/[0.025] px-3 py-2 ring-1 ring-white/5">
                   <p class="text-[0.6rem] uppercase tracking-wider text-white/35">Situação</p>
                   <p :class="selectedVehicle.Arrest ? 'text-red-300' : 'text-emerald-300'" class="mt-1 truncate text-[0.65rem]">
-                    {{ vehicleStatus(selectedVehicle) }}
+                    {{ selectedVehicle.Arrest ? `Apreendido · ${theme.currency}${format(selectedVehicle.ArrestFee || 0)}` : vehicleStatus(selectedVehicle) }}
                   </p>
                 </div>
                 <div v-if="selectedVehicle.Outside" class="min-h-[3.25rem] rounded-lg bg-white/[0.025] px-3 py-2 ring-1 ring-white/5">

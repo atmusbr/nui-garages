@@ -577,6 +577,36 @@ if (import.meta.env.DEV && isBrowser()) {
     },
   ];
 
+  const mockPrices = {
+    sultanrs: 850000,
+    kuruma2: 1150000,
+    elegy: 640000,
+    blista: 210000,
+    buffalo: 520000,
+    dominator: 780000,
+    comet2: 1250000,
+    adder: 4200000,
+    sanchez: 180000,
+    bati: 260000,
+    sandking: 680000,
+    insurgent: 2100000,
+    ambulance: 950000,
+  };
+
+  vehicles.forEach((vehicle, index) => {
+    vehicle.Price = mockPrices[vehicle.Model] || 500000;
+    vehicle.ArrestFee = vehicle.Price * 0.1;
+
+    const total = vehicle.Weight > 100 ? Math.max(1, Math.round(vehicle.Weight / 1000)) : vehicle.Weight;
+    const used = Math.min(total, [7, 0, 18, 3, 12, 1, 22, 5, 9, 0, 2, 16, 4, 11][index] || 0);
+    vehicle.Weight = total;
+    vehicle.Glove = 5;
+    vehicle.Storage = {
+      Trunk: { Used: used, Total: total },
+      Glovebox: { Used: used > 0 ? 1 : 0, Total: vehicle.Glove },
+    };
+  });
+
   window.nui = {
     send,
     open: (list) => send("Open", list ?? vehicles),
