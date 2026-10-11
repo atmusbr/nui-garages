@@ -26,7 +26,7 @@ const search = ref("");
 const activeCategory = ref("Todos");
 const selected = ref(null);
 const vehicles = ref([]);
-const garageSlots = ref({ used: 4, total: 6 });
+const garageSlots = ref({ used: 4, total: 6, max: 150 });
 const availableSlots = computed(() =>
   Math.max(garageSlots.value.total - garageSlots.value.used, 0),
 );
@@ -35,10 +35,10 @@ const amountRef = ref(null);
 const paymentMode = ref("Bank");
 const slotPurchaseOpen = ref(false);
 const slotPurchaseLoading = ref(false);
-const slotPricing = {
+const slotPricing = ref({
   bank: [5000, 7500, 10000, 12500, 15000],
   gemstone: [10, 15, 20, 25, 30],
-};
+});
 const priceFor = (prices, count) => {
   const purchasedSlots = Math.max(garageSlots.value.total - 6, 0);
   let total = 0;
@@ -49,11 +49,11 @@ const priceFor = (prices, count) => {
 };
 const bankPrice = computed(() => {
   const count = parseInt(slotsInput.value);
-  return count > 0 ? priceFor(slotPricing.bank, count) : 0;
+  return count > 0 ? priceFor(slotPricing.value.bank, count) : 0;
 });
 const gemstonePrice = computed(() => {
   const count = parseInt(slotsInput.value);
-  return count > 0 ? priceFor(slotPricing.gemstone, count) : 0;
+  return count > 0 ? priceFor(slotPricing.value.gemstone, count) : 0;
 });
 
 const categoryName = (vehicle) => vehicle.Class || vehicle.Mode || "Outros";
@@ -106,13 +106,27 @@ const close = () => {
 
 useNuiEvent("Open", (payload) => {
   vehicles.value = Array.isArray(payload) ? payload : [];
-  garageSlots.value.used = vehicles.value.length;
   search.value = "";
   activeCategory.value = "Todos";
   selected.value = vehicles.value[0]
     ? { Model: vehicles.value[0].Model, Plate: vehicles.value[0].Plate }
     : null;
   display.value = true;
+});
+
+useNuiEvent("GarageSlots", (payload) => {
+  if (!payload) return;
+  garageSlots.value = {
+    used: Number(payload.Used) || 0,
+    total: Number(payload.Total) || 0,
+    max: Number(payload.Max) || garageSlots.value.max,
+  };
+  if (payload.Pricing) {
+    slotPricing.value = {
+      bank: payload.Pricing.Bank || slotPricing.value.bank,
+      gemstone: payload.Pricing.Gemstone || slotPricing.value.gemstone,
+    };
+  }
 });
 
 const toggleSlotPurchase = (value) => {
@@ -138,7 +152,15 @@ const buyGarageSlot = async () => {
   });
 
   if (response?.Success) {
-    garageSlots.value.total += amount;
+    if (response.Slots) {
+      garageSlots.value = {
+        used: Number(response.Slots.Used) || garageSlots.value.used,
+        total: Number(response.Slots.Total) || garageSlots.value.total + amount,
+        max: Number(response.Slots.Max) || garageSlots.value.max,
+      };
+    } else {
+      garageSlots.value.total += amount;
+    }
     toggleSlotPurchase(false);
   }
 
@@ -356,7 +378,7 @@ onMounted(() =>
         </p>
 
         <Input ref="amountRef" v-model="slotsInput" label="Quantidade de vagas" placeholder="Digite a quantidade" number
-          :max="100 - garageSlots.total" :disabled="slotPurchaseLoading" />
+          :max="Math.max(garageSlots.max - garageSlots.total, 0)" :disabled="slotPurchaseLoading" />
 
         <Container :class="[
           'relative cursor-pointer overflow-hidden p-4',
