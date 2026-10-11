@@ -209,6 +209,10 @@ if (import.meta.env.DEV && isBrowser()) {
       console.log("[mock] Spawn (pegar)", body);
       return {};
     },
+    BuyGarageSlot: () => {
+      console.log("[mock] Compra simulada de uma vaga de garagem.");
+      return { Success: true };
+    },
 
     // --- Painel admin (AdminPanel/WorksEditor) ---
     AdminClose: (body) => {
@@ -382,6 +386,7 @@ if (import.meta.env.DEV && isBrowser()) {
       Model: "sultanrs",
       Plate: "ABCD1234",
       Name: "Karin Sultan RS",
+      Class: "Esportivos",
       Weight: 12500,
       Tax: 1500,
       TaxTime: null,
@@ -394,6 +399,7 @@ if (import.meta.env.DEV && isBrowser()) {
       Model: "sultanrs",
       Plate: "EFGH0001",
       Name: "Karin Sultan RS",
+      Class: "Esportivos",
       Weight: 12500,
       Tax: 1500,
       TaxTime: null,
@@ -406,6 +412,7 @@ if (import.meta.env.DEV && isBrowser()) {
       Model: "kuruma2",
       Plate: "ABCD5678",
       Name: "Karin Kuruma",
+      Class: "Sedans",
       Weight: 8000,
       Tax: 3200,
       TaxTime: "2h 14m",
@@ -418,6 +425,7 @@ if (import.meta.env.DEV && isBrowser()) {
       Model: "elegy",
       Plate: false,
       Name: "Annis Elegy RH8",
+      Class: "Esportivos",
       Weight: 5400,
       Tax: 850,
       TaxTime: null,

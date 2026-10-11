@@ -45,6 +45,9 @@ const props = defineProps({
     default: (value) => `Criar nova categoria "${value}"`,
   },
   disabled: { type: Boolean, default: false },
+  compact: { type: Boolean, default: false },
+  allowCreate: { type: Boolean, default: true },
+  selectOnly: { type: Boolean, default: false },
 });
 const emit = defineEmits(["update:modelValue"]);
 
@@ -65,6 +68,7 @@ const filtered = computed(() => {
   );
 });
 const canCreate = computed(() => {
+  if (!props.allowCreate || props.selectOnly) return false;
   const value = query.value.trim();
   return value && !props.options.some((option) => option === value);
 });
@@ -170,21 +174,31 @@ watch(isOpen, async (value) => {
   <div ref="rootRef" class="w-full relative">
     <Container
       :class="[
-        'relative z-0 w-full pl-5 pt-7 pb-3 transition',
+        'relative z-0 w-full transition',
+        compact ? 'px-4 py-2.5' : 'pl-5 pt-7 pb-3',
         isOpen ? (theme.grayscale ? '!ring-white' : '!ring-main') : '',
         disabled ? 'opacity-50' : '',
       ]"
+      @click="open"
     >
       <label
+        v-if="!compact"
         class="absolute top-3 left-5 text-white/50 text-xs pointer-events-none"
       >
         {{ label }}
       </label>
+      <div
+        v-if="selectOnly"
+        class="w-full pr-8 truncate text-sm"
+      >
+        {{ modelValue || placeholder }}
+      </div>
       <input
+        v-else
         :value="isOpen ? query : modelValue || ''"
         :placeholder="placeholder"
         :disabled="disabled"
-        class="w-full pr-8 bg-transparent placeholder:text-white/50"
+        :class="['w-full pr-8 bg-transparent placeholder:text-white/50', compact ? 'text-sm' : '']"
         @focus="open"
         @input="onInput"
         @keydown.enter.prevent="applyTyped"
