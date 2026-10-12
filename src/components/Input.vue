@@ -52,7 +52,7 @@ defineExpose({ focus: () => inputRef.value?.focus?.() });
       :placeholder="placeholder"
       :value="modelValue"
       :disabled="disabled"
-      data-maska-tokens="0:\\d:multiple"
+      data-maska-tokens="0:\d:multiple"
       @input="onInput"
     />
   </Container>
