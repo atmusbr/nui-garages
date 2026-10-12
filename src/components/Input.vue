@@ -1,8 +1,8 @@
 <script setup>
 import { ref } from "vue";
-import { vMaska } from "maska/vue";
 import { theme } from "@stores/theme";
-import Container from "./Container.vue";
+import { vMaska } from "maska/vue";
+import Container from "@components/Container.vue";
 
 const props = defineProps({
   label: {},
@@ -11,31 +11,34 @@ const props = defineProps({
   type: { default: "text" },
   disabled: { type: Boolean, default: false },
   number: { type: Boolean, default: false },
-  step: { default: "any" },
   max: {},
 });
 const emit = defineEmits(["update:modelValue"]);
 const inputRef = ref(null);
 
-function onInput(event) {
-  let value = event.target.value;
+function onInput(e) {
+  let value = e.target.value;
   if (props.number && props.max !== undefined) {
-    const number = parseInt(value);
-    if (!Number.isNaN(number) && number > props.max) {
-      value = String(props.max);
-      event.target.value = value;
+    const n = parseInt(value);
+    if (!isNaN(n) && n > props.max) {
+      value = props.max.toString();
+      e.target.value = value;
     }
   }
   emit("update:modelValue", value);
 }
 
-defineExpose({ focus: () => inputRef.value?.focus?.() });
+defineExpose({
+  focus() {
+    inputRef.value?.focus();
+  },
+});
 </script>
 
 <template>
   <Container
     :class="[
-      'relative transition',
+      'relative transition overflow-hidden',
       theme.grayscale ? 'focus-within:ring-white' : 'focus-within:ring-main',
     ]"
   >

@@ -209,9 +209,9 @@ if (import.meta.env.DEV && isBrowser()) {
       console.log("[mock] Spawn (pegar)", body);
       return {};
     },
-    BuyGarageSlot: () => {
+    PurchaseSlot: () => {
       console.log("[mock] Compra simulada de uma vaga de garagem.");
-      return { Success: true };
+      return true;
     },
 
     // --- Painel admin (AdminPanel/WorksEditor) ---
@@ -609,7 +609,7 @@ if (import.meta.env.DEV && isBrowser()) {
 
   window.nui = {
     send,
-    open: (list) => send("Open", list ?? vehicles),
+    open: (list) => send("Open", { Vehicles: list ?? vehicles, Slots: 6 }),
     close: () => send("Close"),
 
     // --- Helpers do painel admin ---
@@ -635,7 +635,7 @@ if (import.meta.env.DEV && isBrowser()) {
   };
 
   const seed = () => {
-    send("Open", vehicles);
+    send("Open", { Vehicles: vehicles, Slots: 6 });
 
     console.log(
       [

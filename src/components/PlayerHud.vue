@@ -27,7 +27,13 @@ const search = ref("");
 const activeCategory = ref("Todos");
 const selected = ref(null);
 const vehicles = ref([]);
-const garageSlots = ref({ used: 4, total: 6, max: 150 });
+const garageSlots = ref({ used: 4, total: 6 });
+const garageSlotsTheme = computed(() => theme.value.garages?.slots || {
+  max: 150,
+  default: 6,
+  bank: [],
+  gemstone: [],
+});
 const availableSlots = computed(() =>
   Math.max(garageSlots.value.total - garageSlots.value.used, 0),
 );
@@ -36,25 +42,24 @@ const amountRef = ref(null);
 const paymentMode = ref("Bank");
 const slotPurchaseOpen = ref(false);
 const slotPurchaseLoading = ref(false);
-const slotPricing = ref({
-  bank: [5000, 7500, 10000, 12500, 15000],
-  gemstone: [10, 15, 20, 25, 30],
-});
 const priceFor = (prices, count) => {
-  const purchasedSlots = Math.max(garageSlots.value.total - 6, 0);
+  const purchasedSlots = Math.max(
+    garageSlots.value.total - garageSlotsTheme.value.default,
+    0,
+  );
   let total = 0;
   for (let index = 0; index < count; index++) {
-    total += prices[Math.min(purchasedSlots + index, prices.length - 1)] || 0;
+    total += prices[purchasedSlots + index] || 0;
   }
   return total;
 };
 const bankPrice = computed(() => {
   const count = parseInt(slotsInput.value);
-  return count > 0 ? priceFor(slotPricing.value.bank, count) : 0;
+  return count > 0 ? priceFor(garageSlotsTheme.value.bank, count) : 0;
 });
 const gemstonePrice = computed(() => {
   const count = parseInt(slotsInput.value);
-  return count > 0 ? priceFor(slotPricing.value.gemstone, count) : 0;
+  return count > 0 ? priceFor(garageSlotsTheme.value.gemstone, count) : 0;
 });
 
 const categoryName = (vehicle) => vehicle.Class || vehicle.Mode || "Outros";
@@ -144,19 +149,10 @@ const close = () => {
 useNuiEvent("Open", (payload) => {
   const data = Array.isArray(payload) ? { Vehicles: payload } : payload || {};
   vehicles.value = Array.isArray(data.Vehicles) ? data.Vehicles : [];
-  if (data.Slots) {
-    garageSlots.value = {
-      used: Number(data.Slots.Used) || 0,
-      total: Number(data.Slots.Total) || 0,
-      max: Number(data.Slots.Max) || garageSlots.value.max,
-    };
-    if (data.Slots.Pricing) {
-      slotPricing.value = {
-        bank: data.Slots.Pricing.Bank || slotPricing.value.bank,
-        gemstone: data.Slots.Pricing.Gemstone || slotPricing.value.gemstone,
-      };
-    }
-  }
+  garageSlots.value = {
+    used: vehicles.value.filter((vehicle) => vehicle.Plate).length,
+    total: Number(data.Slots) || garageSlotsTheme.value.default,
+  };
   search.value = "";
   activeCategory.value = "Todos";
   selected.value = vehicles.value[0]
@@ -165,7 +161,7 @@ useNuiEvent("Open", (payload) => {
   display.value = true;
 });
 
-const toggleSlotPurchase = (value) => {
+const toggleBuy = (value) => {
   if (value) {
     slotsInput.value = "";
     paymentMode.value = "Bank";
@@ -175,32 +171,21 @@ const toggleSlotPurchase = (value) => {
   slotPurchaseOpen.value = value;
 };
 
-const buyGarageSlot = async () => {
-  if (slotPurchaseLoading.value) return;
+const purchase = async () => {
+  if (slotPurchaseLoading.value || !slotsInput.value) return;
+  if (!parseInt(slotsInput.value) || parseInt(slotsInput.value) <= 0) return;
 
   const amount = parseInt(slotsInput.value);
-  if (!amount || amount <= 0) return;
-
   slotPurchaseLoading.value = true;
-  const response = await fetchNui("BuyGarageSlot", {
-    Amount: amount,
-    Mode: paymentMode.value,
-  });
-
-  if (response?.Success) {
-    if (response.Slots) {
-      garageSlots.value = {
-        used: Number(response.Slots.Used) || garageSlots.value.used,
-        total: Number(response.Slots.Total) || garageSlots.value.total + amount,
-        max: Number(response.Slots.Max) || garageSlots.value.max,
-      };
-    } else {
-      garageSlots.value.total += amount;
-    }
-    toggleSlotPurchase(false);
-  }
-
-  slotPurchaseLoading.value = false;
+  fetchNui(
+    "PurchaseSlot",
+    { Amount: amount, Mode: paymentMode.value },
+    "garages",
+  )
+    .then((ok) => {
+      if (ok) garageSlots.value.total += amount;
+    })
+    .finally(() => toggleBuy(false));
 };
 
 useNuiEvent("Close", () => {
@@ -224,6 +209,12 @@ onMounted(() =>
     },
     mainText: { rgb: true, default: "#ffffff" },
     currency: { variable: "currency", default: "$" },
+    garages: {
+      variable: "garages",
+      default: {
+        slots: { max: 150, default: 6, bank: [], gemstone: [] },
+      },
+    },
     shadow: { variable: "shadow", default: true },
     "accept-letter": { rgb: true, default: "#dcffe9" },
     "accept-background": { rgb: true, hover: true, default: "#3fa466" },
@@ -468,9 +459,9 @@ onMounted(() =>
             </div>
             <button type="button"
               class="shrink-0 rounded-md bg-main px-4 py-2.5 text-xs font-bold text-mainText transition-colors hover:bg-mainHover disabled:cursor-not-allowed disabled:opacity-40"
-              :disabled="garageSlots.total >= garageSlots.max"
-              @click="toggleSlotPurchase(true)">
-              {{ garageSlots.total >= garageSlots.max ? "Limite atingido" : "Comprar vaga" }}
+              :disabled="garageSlots.total >= garageSlotsTheme.max"
+              @click="toggleBuy(true)">
+              {{ garageSlots.total >= garageSlotsTheme.max ? "Limite atingido" : "Comprar vaga" }}
             </button>
           </div>
         </div>
@@ -478,14 +469,14 @@ onMounted(() =>
     </Transition>
 
     <Dialog :show="slotPurchaseOpen" :icon="Garage" title="Comprar vagas" confirm-text="Confirmar compra"
-      :loading="slotPurchaseLoading" @close="toggleSlotPurchase(false)" @confirm="buyGarageSlot">
+      :loading="slotPurchaseLoading" @close="toggleBuy(false)" @confirm="purchase">
       <div class="space-y-3">
         <p class="text-center text-sm text-white/50">
           Escolha quantas vagas deseja adicionar à garagem.
         </p>
 
         <Input ref="amountRef" v-model="slotsInput" label="Quantidade de vagas" placeholder="Digite a quantidade" number
-          :max="Math.max(garageSlots.max - garageSlots.total, 0)" :disabled="slotPurchaseLoading" />
+          :max="garageSlotsTheme.max - garageSlots.total" :disabled="slotPurchaseLoading" />
 
         <Container :class="[
           'relative cursor-pointer overflow-hidden p-4',
