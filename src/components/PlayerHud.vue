@@ -124,6 +124,13 @@ const filtered = computed(() => {
   });
 });
 
+const freeSlotCards = computed(() => {
+  const query = search.value.trim();
+  if (activeCategory.value !== "Todos" || query) return [];
+
+  return Array.from({ length: availableSlots.value }, (_, index) => index + 1);
+});
+
 const selectedVehicle = computed(
   () =>
     vehicles.value.find(
@@ -421,7 +428,7 @@ onMounted(() =>
             </div>
           </div>
 
-          <Empty v-if="filtered.length === 0" text="Nenhum veículo encontrado." />
+          <Empty v-if="filtered.length === 0 && freeSlotCards.length === 0" text="Nenhum veículo encontrado." />
           <div v-else class="flex-1 overflow-hidden overflow-y-auto grid gap-2.5 scrollbar-hide"
             style="grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 11rem">
             <Container v-for="vehicle in filtered" :key="vehicle.Plate ?? vehicle.Model" :class="[
@@ -444,6 +451,16 @@ onMounted(() =>
               <div class="absolute bottom-3 left-3 right-3 text-center">
                 <p class="truncate text-xs font-semibold">{{ vehicle.Name }}</p>
                 <p class="mt-1 truncate text-[0.6rem] text-white/35">{{ vehicle.Plate || "Sem placa" }}</p>
+              </div>
+            </Container>
+            <Container v-for="slot in freeSlotCards" :key="`free-slot-${slot}`"
+              class="h-[11rem] min-h-[11rem] rounded-lg flex flex-col items-center justify-center gap-3 bg-white/[0.012] opacity-50 ring-1 ring-dashed ring-white/10">
+              <div class="flex size-12 items-center justify-center rounded-xl bg-white/[0.025] text-white/25 ring-1 ring-white/10">
+                <Garage class="size-6" />
+              </div>
+              <div class="text-center">
+                <p class="text-xs font-semibold text-white/45">Vaga disponível</p>
+                <p class="mt-1 text-[0.6rem] text-white/25">Espaço livre</p>
               </div>
             </Container>
           </div>
