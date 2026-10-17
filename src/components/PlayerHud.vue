@@ -17,7 +17,7 @@ import Tag from "@icons/Tag";
 import Banknote from "@icons/Banknote";
 import Transfer from "@icons/Transfer";
 import Garage from "@icons/Garage";
-import Creative from "@icons/Creative";
+import Scribble from "@icons/Scribble";
 import imageError from "@utils/imageError";
 import { vTooltip } from "@/directives/tooltip";
 import Empty from "./Empty.vue";
@@ -239,7 +239,7 @@ onMounted(() =>
     <Transition name="fade">
       <div v-if="display && theme.shadow" class="absolute z-0 top-0 left-0 size-full bg-default pointer-events-none">
         <div class="opacity-50">
-          <Creative :class="[
+          <Scribble :class="[
             'absolute -top-[25rem] -left-[17.5rem] w-[50rem] h-[50rem] opacity-5',
             theme.grayscale ? 'text-white' : 'text-main',
           ]" />
@@ -249,7 +249,7 @@ onMounted(() =>
               ? 'bg-shadow-circle-grayscale'
               : 'bg-shadow-circle',
           ]" />
-          <Creative :class="[
+          <Scribble :class="[
             'absolute -top-[29.5rem] -left-[25rem] w-[50rem] h-[50rem]',
             theme.grayscale ? 'text-white opacity-50' : 'text-main',
           ]" />
@@ -259,7 +259,7 @@ onMounted(() =>
               ? 'bg-shadow-circle-grayscale'
               : 'bg-shadow-circle',
           ]" />
-          <Creative :class="[
+          <Scribble :class="[
             'absolute -bottom-[14.5rem] -right-[12rem] w-[50rem] h-[50rem] opacity-5',
             theme.grayscale ? 'text-white' : 'text-main',
           ]" />
@@ -269,7 +269,7 @@ onMounted(() =>
               ? 'bg-shadow-circle-grayscale'
               : 'bg-shadow-circle',
           ]" />
-          <Creative :class="[
+          <Scribble :class="[
             'absolute -bottom-[12.5rem] -right-[5.75rem] w-[36rem] h-[35rem]',
             theme.grayscale ? 'text-white opacity-50' : 'text-main',
           ]" />
@@ -286,7 +286,8 @@ onMounted(() =>
     <Transition name="zoom">
       <main v-if="display"
         class="relative w-[87rem] h-[51rem] rounded-[1.25rem] p-8 flex items-stretch gap-6 bg-from/90 ring-1 ring-white/10">
-        <Container class="w-[18rem] min-w-[18rem] h-full rounded-xl flex flex-col items-center text-center py-6 px-6 overflow-hidden">
+        <Container
+          class="w-[18rem] min-w-[18rem] h-full rounded-xl flex flex-col items-center text-center py-6 px-6 overflow-hidden">
           <div class="size-full flex flex-col">
             <div v-if="selectedVehicle" :key="selectedVehicle.Model + selectedVehicle.Plate"
               class="flex-1 w-full flex flex-col items-center">
@@ -336,7 +337,8 @@ onMounted(() =>
                     </strong>
                   </div>
                   <div class="mt-2 h-1 rounded-full bg-white/10">
-                    <div class="h-full rounded-full bg-main" :style="{ width: `${storagePercentage(selectedVehicle, 'Trunk')}%` }" />
+                    <div class="h-full rounded-full bg-main"
+                      :style="{ width: `${storagePercentage(selectedVehicle, 'Trunk')}%` }" />
                   </div>
                 </div>
                 <div class="min-w-0 rounded-lg bg-white/[0.025] px-2.5 py-2 ring-1 ring-white/5">
@@ -348,33 +350,44 @@ onMounted(() =>
                     </strong>
                   </div>
                   <div class="mt-2 h-1 rounded-full bg-white/10">
-                    <div class="h-full rounded-full bg-main/70" :style="{ width: `${storagePercentage(selectedVehicle, 'Glovebox')}%` }" />
+                    <div class="h-full rounded-full bg-main/70"
+                      :style="{ width: `${storagePercentage(selectedVehicle, 'Glovebox')}%` }" />
                   </div>
                 </div>
               </div>
 
               <div class="mt-5 grid w-full grid-cols-2 gap-2 text-left">
-                <div v-if="!selectedVehicle.TaxTime" class="min-h-[3.25rem] rounded-lg bg-white/[0.025] px-3 py-2 ring-1 ring-white/5">
+                <div v-if="!selectedVehicle.TaxTime"
+                  class="min-h-[3.25rem] rounded-lg bg-white/[0.025] px-3 py-2 ring-1 ring-white/5">
                   <p class="text-[0.6rem] uppercase tracking-wider text-white/35">IPVA</p>
-                  <p :class="selectedVehicle.TaxTime ? 'text-emerald-300' : 'text-amber-300'" class="mt-1 truncate text-[0.65rem]">
-                    {{ selectedVehicle.TaxTime ? `Em dia · ${selectedVehicle.TaxTime}` : `Atrasado · ${theme.currency}${format(selectedVehicle.Tax || 0)}` }}
+                  <p :class="selectedVehicle.TaxTime ? 'text-emerald-300' : 'text-amber-300'"
+                    class="mt-1 truncate text-[0.65rem]">
+                    {{ selectedVehicle.TaxTime ? `Em dia · ${selectedVehicle.TaxTime}` : `Atrasado ·
+                    ${theme.currency}${format(selectedVehicle.Tax || 0)}` }}
                   </p>
                 </div>
-                <div v-if="selectedVehicle.RentalTime === 'Vencido'" class="min-h-[3.25rem] rounded-lg bg-white/[0.025] px-3 py-2 ring-1 ring-white/5">
+                <div v-if="selectedVehicle.RentalTime === 'Vencido'"
+                  class="min-h-[3.25rem] rounded-lg bg-white/[0.025] px-3 py-2 ring-1 ring-white/5">
                   <p class="text-[0.6rem] uppercase tracking-wider text-white/35">Aluguel</p>
-                  <p :class="selectedVehicle.RentalTime === 'Vencido' ? 'text-amber-300' : 'text-white/70'" class="mt-1 truncate text-[0.65rem]">
+                  <p :class="selectedVehicle.RentalTime === 'Vencido' ? 'text-amber-300' : 'text-white/70'"
+                    class="mt-1 truncate text-[0.65rem]">
                     {{ rentalStatus(selectedVehicle) }}
                   </p>
                 </div>
-                <div v-if="selectedVehicle.Arrest" class="min-h-[3.25rem] rounded-lg bg-white/[0.025] px-3 py-2 ring-1 ring-white/5">
+                <div v-if="selectedVehicle.Arrest"
+                  class="min-h-[3.25rem] rounded-lg bg-white/[0.025] px-3 py-2 ring-1 ring-white/5">
                   <p class="text-[0.6rem] uppercase tracking-wider text-white/35">Situação</p>
-                  <p :class="selectedVehicle.Arrest ? 'text-red-300' : 'text-emerald-300'" class="mt-1 truncate text-[0.65rem]">
-                    {{ selectedVehicle.Arrest ? `Apreendido · ${theme.currency}${format(selectedVehicle.ArrestFee || 0)}` : vehicleStatus(selectedVehicle) }}
+                  <p :class="selectedVehicle.Arrest ? 'text-red-300' : 'text-emerald-300'"
+                    class="mt-1 truncate text-[0.65rem]">
+                    {{ selectedVehicle.Arrest ? `Apreendido · ${theme.currency}${format(selectedVehicle.ArrestFee ||
+                      0)}` : vehicleStatus(selectedVehicle) }}
                   </p>
                 </div>
-                <div v-if="selectedVehicle.Outside" class="min-h-[3.25rem] rounded-lg bg-white/[0.025] px-3 py-2 ring-1 ring-white/5">
+                <div v-if="selectedVehicle.Outside"
+                  class="min-h-[3.25rem] rounded-lg bg-white/[0.025] px-3 py-2 ring-1 ring-white/5">
                   <p class="text-[0.6rem] uppercase tracking-wider text-white/35">Localização</p>
-                  <p :class="selectedVehicle.Outside ? 'text-sky-300' : 'text-white/70'" class="mt-1 truncate text-[0.65rem]">
+                  <p :class="selectedVehicle.Outside ? 'text-sky-300' : 'text-white/70'"
+                    class="mt-1 truncate text-[0.65rem]">
                     {{ locationStatus(selectedVehicle) }}
                   </p>
                 </div>
@@ -385,8 +398,8 @@ onMounted(() =>
                   <IconButton :tooltip="selectedVehicle.TaxTime || 'Pagar Taxa'" :disabled="!!selectedVehicle.TaxTime"
                     :icon="Coins"
                     @click="!selectedVehicle.TaxTime && fetchNui('Tax', { Model: selectedVehicle.Model, Plate: selectedVehicle.Plate })" />
-                  <IconButton v-if="selectedVehicle.RentalTime === 'Vencido'" :tooltip="selectedVehicle.RentalTime" default
-                    :disabled="selectedVehicle.RentalTime !== 'Vencido'" :icon="Tag" @click="() => { }" />
+                  <IconButton v-if="selectedVehicle.RentalTime === 'Vencido'" :tooltip="selectedVehicle.RentalTime"
+                    default :disabled="selectedVehicle.RentalTime !== 'Vencido'" :icon="Tag" @click="() => { }" />
                   <IconButton tooltip="Vender" :icon="Banknote"
                     @click="fetchNui('Sell', { Model: selectedVehicle.Model, Plate: selectedVehicle.Plate })" />
                   <IconButton tooltip="Transferir" :icon="Transfer"
@@ -416,15 +429,15 @@ onMounted(() =>
               <p class="mt-1 text-sm text-white/70">{{ filtered.length }} veículos disponíveis</p>
             </div>
             <div class="flex items-center justify-end gap-3">
-            <div class="w-52 shrink-0">
-              <Select v-model="activeCategory" :options="categoryOptions" compact placeholder="Categoria"
-                class="w-full" />
-            </div>
-            <Container class="relative w-56 shrink-0 transition focus-within:ring-main">
-              <Search class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-white/35" />
-              <input v-model="search" type="text" placeholder="Buscar veículo" aria-label="Buscar veículo"
-                class="h-[42px] w-full bg-transparent px-4 pr-9 text-sm outline-none placeholder:text-white/50" />
-            </Container>
+              <div class="w-52 shrink-0">
+                <Select v-model="activeCategory" :options="categoryOptions" compact placeholder="Categoria"
+                  class="w-full" />
+              </div>
+              <Container class="relative w-56 shrink-0 transition focus-within:ring-main">
+                <Search class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-white/35" />
+                <input v-model="search" type="text" placeholder="Buscar veículo" aria-label="Buscar veículo"
+                  class="h-[42px] w-full bg-transparent px-4 pr-9 text-sm outline-none placeholder:text-white/50" />
+              </Container>
             </div>
           </div>
 
@@ -446,7 +459,8 @@ onMounted(() =>
                 <span v-for="alert in vehicleAlerts(vehicle)" :key="alert.text" v-tooltip="alert.text"
                   :class="alert.class" class="size-2.5 rounded-full ring-2 ring-black/30" />
               </div>
-              <img :src="vehicleImage(vehicle)" :alt="vehicle.Name" class="size-24 object-contain transition-transform duration-200 group-hover:scale-105"
+              <img :src="vehicleImage(vehicle)" :alt="vehicle.Name"
+                class="size-24 object-contain transition-transform duration-200 group-hover:scale-105"
                 @error="imageError" />
               <div class="absolute bottom-3 left-3 right-3 text-center">
                 <p class="truncate text-xs font-semibold">{{ vehicle.Name }}</p>
@@ -455,7 +469,8 @@ onMounted(() =>
             </Container>
             <Container v-for="slot in freeSlotCards" :key="`free-slot-${slot}`"
               class="h-[11rem] min-h-[11rem] rounded-lg flex flex-col items-center justify-center gap-3 bg-white/[0.012] opacity-50 ring-1 ring-dashed ring-white/10">
-              <div class="flex size-12 items-center justify-center rounded-xl bg-white/[0.025] text-white/25 ring-1 ring-white/10">
+              <div
+                class="flex size-12 items-center justify-center rounded-xl bg-white/[0.025] text-white/25 ring-1 ring-white/10">
                 <Garage class="size-6" />
               </div>
               <div class="text-center">
@@ -476,8 +491,7 @@ onMounted(() =>
             </div>
             <button type="button"
               class="shrink-0 rounded-md bg-main px-4 py-2.5 text-xs font-bold text-mainText transition-colors hover:bg-mainHover disabled:cursor-not-allowed disabled:opacity-40"
-              :disabled="garageSlots.total >= garageSlotsTheme.max"
-              @click="toggleBuy(true)">
+              :disabled="garageSlots.total >= garageSlotsTheme.max" @click="toggleBuy(true)">
               {{ garageSlots.total >= garageSlotsTheme.max ? "Limite atingido" : "Comprar vaga" }}
             </button>
           </div>
