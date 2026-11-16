@@ -179,16 +179,10 @@ async function save() {
       "SaveGarage",
       JSON.parse(JSON.stringify(form)),
     );
-    if (!response?.Success)
-      return notify({
-        type: "vermelho",
-        title: "Atenção",
-        text: response?.Message || "Não foi possível salvar.",
-      });
+    if (!response) return;
 
-    upsertGarage(response.Garage);
-    setForm(response.Garage);
-    notify({ type: "verde", title: "Tudo certo", text: response.Message });
+    upsertGarage(response);
+    setForm(response);
   } finally {
     saving.value = false;
   }

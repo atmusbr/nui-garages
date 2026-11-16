@@ -10,6 +10,18 @@
 import isBrowser from "@utils/isBrowser";
 
 if (import.meta.env.DEV && isBrowser()) {
+
+  const notifyResult = (success, message, result = success) => {
+    if (message) {
+      window.postMessage({
+        Action: "Notify",
+        Payload: { Title: success ? "Sucesso" : "Atenção", Message: message, Type: success ? "verde" : "amarelo" },
+      }, "*");
+    }
+
+    return result;
+  };
+
   const THEME_URL = "https://cdn.atmus.dev.br/theme.json";
   const BACKGROUND_URL = "https://cdn.atmus.dev.br/background.jpg";
   const FAVICON_URL = "https://cdn.atmus.dev.br/favicon.png";
@@ -168,13 +180,13 @@ if (import.meta.env.DEV && isBrowser()) {
         Number.isNaN(Number(value)) || Number(value) < 0 || Number(value) > 100;
 
       if (invalidPercentage(body.SellingPercentage))
-        return { Success: false, Message: "Informe uma porcentagem de venda entre 0 e 100." };
+        return notifyResult(false, "Informe uma porcentagem de venda entre 0 e 100.");
       if (invalidPercentage(body.ArrestPercentage))
-        return { Success: false, Message: "Informe uma porcentagem de apreensão entre 0 e 100." };
+        return notifyResult(false, "Informe uma porcentagem de apreensão entre 0 e 100.");
       if (invalidPercentage(body.TaxPercentage))
-        return { Success: false, Message: "Informe uma porcentagem de IPVA entre 0 e 100." };
+        return notifyResult(false, "Informe uma porcentagem de IPVA entre 0 e 100.");
       if (Number.isNaN(Number(body.TowServiceMinutes)) || Number(body.TowServiceMinutes) < 4)
-        return { Success: false, Message: "O intervalo do guardinha precisa ser de pelo menos 4 minutos." };
+        return notifyResult(false, "O intervalo do guardinha precisa ser de pelo menos 4 minutos.");
 
       Object.assign(settings, {
         SellingPercentage: Number(body.SellingPercentage),
@@ -183,7 +195,7 @@ if (import.meta.env.DEV && isBrowser()) {
         TowServiceMinutes: Number(body.TowServiceMinutes),
       });
 
-      return { Success: true, Message: "Configurações salvas.", Settings: clone(settings) };
+      return notifyResult(true, "Configurações salvas.", clone(settings));
     },
     Close: (body) => {
       console.log("[mock] Close", body);
@@ -246,11 +258,7 @@ if (import.meta.env.DEV && isBrowser()) {
       if (index >= 0) garages.splice(index, 1, saved);
       else garages.push(saved);
       garages.sort((a, b) => a.Id - b.Id);
-      return {
-        Success: true,
-        Message: index >= 0 ? "Garagem atualizada." : "Garagem criada.",
-        Garage: clone(saved),
-      };
+      return notifyResult(true, index >= 0 ? "Garagem atualizada." : "Garagem criada.", clone(saved));
     },
     DeleteGarage: ({ Id }) => {
       garages = garages.filter((garage) => garage.Id !== Id);
@@ -298,7 +306,7 @@ if (import.meta.env.DEV && isBrowser()) {
     SaveWorks: (body) => {
       const name = (body.Name || "").trim();
       if (!name)
-        return { Success: false, Message: "Informe um nome para a categoria." };
+        return notifyResult(false, "Informe um nome para a categoria.");
 
       const models = (body.Models || []).map((model) => String(model).toLowerCase());
       const originalName = body.OriginalName;
@@ -308,7 +316,7 @@ if (import.meta.env.DEV && isBrowser()) {
         originalName !== name &&
         works.some((work) => work.Name === name)
       )
-        return { Success: false, Message: "Já existe uma categoria com esse nome." };
+        return notifyResult(false, "Já existe uma categoria com esse nome.");
 
       if (originalName && originalName !== name) {
         works = works.filter((work) => work.Name !== originalName);
@@ -322,21 +330,17 @@ if (import.meta.env.DEV && isBrowser()) {
       else works.push({ Name: name, Models: models });
 
       send("WorksUpdated", { Name: name, Models: models });
-      return { Success: true, Message: "Frota salva no ambiente mock." };
+      return notifyResult(true, "Frota salva no ambiente mock.");
     },
     DeleteWorks: ({ Name }) => {
       if (!works.some((work) => work.Name === Name))
-        return { Success: false, Message: "Categoria não encontrada." };
+        return notifyResult(false, "Categoria não encontrada.");
       if (garages.some((garage) => garage.Category === Name))
-        return {
-          Success: false,
-          Message:
-            "Existem garagens usando essa categoria. Reatribua-as antes de excluir.",
-        };
+        return notifyResult(false, "Existem garagens usando essa categoria. Reatribua-as antes de excluir.");
 
       works = works.filter((work) => work.Name !== Name);
       send("WorksUpdated", { Name, Models: null });
-      return { Success: true };
+      return true;
     },
     VehicleCatalog: () => clone(vehicleCatalog),
   };

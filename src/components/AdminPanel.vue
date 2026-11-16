@@ -1,4 +1,5 @@
 <script setup>
+import { notify } from "@stores/notifications";
 /**
  * Casca do painel administrativo (Garagens/Frotas) — mesmo padrão do
  * doors/App.vue: sem faixa de topo compartilhada, cada tela cheia
@@ -84,6 +85,11 @@ onMounted(() =>
     groups: { variable: "groups", default: {} },
   }),
 );
+
+useNuiEvent("Notify", (payload) => {
+  const { Title, Message, Type } = payload ?? {};
+  if (Message) notify({ type: Type, title: Title, text: Message });
+});
 </script>
 
 <template>

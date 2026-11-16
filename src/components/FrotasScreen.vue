@@ -125,19 +125,9 @@ async function save() {
       payload.OriginalName = originalName.value;
 
     const response = await fetchNui("SaveWorks", payload);
-    if (!response?.Success)
-      return notify({
-        type: "vermelho",
-        title: "Atenção",
-        text: response?.Message || "Não foi possível salvar.",
-      });
+    if (!response) return;
 
     upsertWork({ Name: name, Models: [...formModels.value] });
-    notify({
-      type: "verde",
-      title: "Tudo certo",
-      text: response.Message || "Frota salva.",
-    });
     isNew.value = false;
     originalName.value = name;
     selected.value = { Name: name, Models: [...formModels.value] };
@@ -153,14 +143,7 @@ async function deleteCategory() {
     const response = await fetchNui("DeleteWorks", {
       Name: selected.value.Name,
     });
-    if (!response?.Success) {
-      notify({
-        type: "vermelho",
-        title: "Atenção",
-        text: response?.Message || "Não foi possível excluir a categoria.",
-      });
-      return;
-    }
+    if (!response) return;
     removeWorkLocal(selected.value.Name);
     notify({ type: "verde", title: "Tudo certo", text: "Categoria excluída." });
     showDeleteConfirm.value = false;
