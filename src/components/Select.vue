@@ -10,7 +10,6 @@ import {
   nextTick,
 } from "vue";
 import { theme } from "@stores/theme";
-import fetchNui from "@utils/fetchNui";
 import Container from "./Container.vue";
 import Spinner from "@icons/Spinner.vue";
 import ChevronDown from "@icons/ChevronDown.vue";
@@ -33,12 +32,6 @@ const props = defineProps({
 });
 const emit = defineEmits(["update:modelValue"]);
 
-const settings = {
-  searchUser: async (search, select = false) => {
-    const response = await fetchNui("SearchUser", { Search: search, Select: select });
-    return response || [];
-  },
-};
 const inputSearch = useTemplateRef("inputSearch");
 const loading = ref(false);
 const items = ref(props.options || []);
@@ -292,43 +285,38 @@ let searchTimer;
 const debouncedSearch = (value) => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(async () => {
-  loading.value = true;
-  if (!value) {
-    items.value =
+    loading.value = true;
+    if (!value) {
+      items.value =
+        props.multiple && Array.isArray(selected.value)
+          ? [...selected.value]
+          : props.multiple || !selected.value || Array.isArray(selected.value)
+            ? []
+            : [selected.value];
+      loading.value = false;
+      return;
+    }
+    const result = await props.search(value, ...props.params);
+    const current =
       props.multiple && Array.isArray(selected.value)
-        ? [...selected.value]
+        ? selected.value
         : props.multiple || !selected.value || Array.isArray(selected.value)
           ? []
           : [selected.value];
+    const merged = [...result];
+    current.forEach((c) => {
+      merged.some((m) => m.Value === c.Value) || merged.unshift(c);
+    });
+    items.value = merged;
     loading.value = false;
-    return;
-  }
-  let result = [];
-  result = props.search
-    ? await props.search(value, ...props.params)
-    : await settings.searchUser(value, true);
-  const current =
-    props.multiple && Array.isArray(selected.value)
-      ? selected.value
-      : props.multiple || !selected.value || Array.isArray(selected.value)
-        ? []
-        : [selected.value];
-  const merged = [...result];
-  current.forEach((c) => {
-    merged.some((m) => m.Value === c.Value) || merged.unshift(c);
-  });
-  items.value = merged;
-  loading.value = false;
   }, 250);
 };
 
 watch(query, (value) => {
-  if (!(!props.search && props.options && props.options.length !== 0))
-    debouncedSearch(value);
+  if (props.search) debouncedSearch(value);
 });
 
-const useAsyncItems = () =>
-  props.search || !props.options || props.options.length === 0;
+const useAsyncItems = () => Boolean(props.search);
 
 const removeItem = (index, e) => {
   if (e) {
